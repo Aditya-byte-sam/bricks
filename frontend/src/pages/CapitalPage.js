@@ -84,7 +84,14 @@ export const CapitalPage = () => {
   const [summary, setSummary] = useState({ totalAmount: 0, investedAmount: 0, remainingAmount: 0 });
   const [paginationModel, setPaginationModel] = useState({ pageSize: 10, page: 0 });
   const [openPaymentDialog, setOpenPaymentDialog] = useState(false);
-  const [paymentForm] = useForm();
+  const paymentForm = useForm({
+    resolver: yupResolver(summarySchema),
+    defaultValues: {
+      amount: 0,
+      paymentMode: 'BANK_TRANSFER',
+      referenceNumber: '',
+    },
+  });
 
   const summarySchema = yup.object({
     amount: yup.number().min(0.01, 'Amount must be greater than 0').required('Amount is required'),
@@ -214,6 +221,12 @@ export const CapitalPage = () => {
     setOpenDialog(true);
   };
 
+  const handleCloseDialog = () => {
+    setOpenDialog(false);
+    reset();
+    setEditingId(null);
+  };
+
   const handleRecordPayment = async (data) => {
     try {
       await capitalApi.recordPayment(selectedInvestment.id, data.amount, data.paymentMode, data.referenceNumber);
@@ -328,7 +341,7 @@ export const CapitalPage = () => {
               control={control}
               render={({ field }) => (
                 <Select {...field} value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} label="Financial Year">
-                  {[...years].sort((a, b) => b - a).map((year) => (
+                  {([...years] || []).sort((a, b) => b - a).map((year) => (
                     <MenuItem key={year} value={year}>{year}</MenuItem>
                   ))}
                 </Select>
