@@ -41,6 +41,7 @@ public final class EntitlementConstants {
     // Payment-related constants
     public static final String PAYMENT_CREATE = "PAYMENT_CREATE";
     public static final String PAYMENT_VIEW = "PAYMENT_VIEW";
+    public static final String PAYMENT_UPDATE = "PAYMENT_UPDATE";
 
     // Product-related constants
     public static final String PRODUCT_VIEW = "PRODUCT_VIEW";

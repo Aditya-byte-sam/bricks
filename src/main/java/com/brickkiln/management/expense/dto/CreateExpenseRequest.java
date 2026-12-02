@@ -1,6 +1,7 @@
 package com.brickkiln.management.expense.dto;
 
 import com.brickkiln.management.expense.entity.Expense;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,22 +18,20 @@ import java.time.LocalDate;
 public class CreateExpenseRequest {
 
     @NotNull(message = "Expense date is required")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate expenseDate;
 
-    @NotBlank(message = "Category is required")
+    @NotNull(message = "Category is required")
     private Expense.ExpenseCategory category;
 
     @NotNull(message = "Amount is required")
     @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
     private BigDecimal amount;
 
-    @Min(value = 1, message = "Supplier ID is required")
     private Long supplierId;
 
-    @Min(value = 1, message = "Employee ID is required")
     private Long employeeId;
 
-    @Min(value = 1, message = "Batch ID is required")
     private Long batchId;
 
     @Size(max = 500, message = "Description must not exceed 500 characters")

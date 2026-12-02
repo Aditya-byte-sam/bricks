@@ -1,114 +1,197 @@
 package com.brickkiln.management.payment.controller;
 
+import com.brickkiln.management.common.ApiResponse;
+import com.brickkiln.management.common.PagedResponse;
+import com.brickkiln.management.common.constants.EntitlementConstants;
+import com.brickkiln.management.payment.dto.PaymentResponse;
 import com.brickkiln.management.payment.entity.Payment;
 import com.brickkiln.management.payment.service.PaymentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/payments")
+@Tag(name = "Payment Management", description = "Endpoints for managing payments")
 public class PaymentController {
 
     private final PaymentService paymentService;
 
-    // Constructor injection
     public PaymentController(PaymentService paymentService) {
         this.paymentService = paymentService;
     }
 
     @PostMapping
-    public ResponseEntity<Payment> createPayment(@RequestBody Payment payment) {
-        Payment createdPayment = paymentService.createPayment(payment);
-        return ResponseEntity.ok(createdPayment);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_CREATE + "')")
+    @Operation(summary = "Create a new payment")
+    public ResponseEntity<ApiResponse<PaymentResponse>> createPayment(@RequestBody Payment payment) {
+        Payment created = paymentService.createPayment(payment);
+        return ResponseEntity.ok(ApiResponse.success("Payment created successfully", toResponse(created)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Payment> updatePayment(@PathVariable Long id, @RequestBody Payment updates) {
-        Payment updatedPayment = paymentService.updatePayment(id, updates);
-        return ResponseEntity.ok(updatedPayment);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_UPDATE + "')")
+    @Operation(summary = "Update a payment")
+    public ResponseEntity<ApiResponse<PaymentResponse>> updatePayment(
+            @PathVariable Long id, @RequestBody Payment updates) {
+        Payment updated = paymentService.updatePayment(id, updates);
+        return ResponseEntity.ok(ApiResponse.success("Payment updated successfully", toResponse(updated)));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Payment> getPaymentById(@PathVariable Long id) {
-        Payment payment = paymentService.getPaymentById(id);
-        return ResponseEntity.ok(payment);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get payment by ID")
+    public ResponseEntity<ApiResponse<PaymentResponse>> getPaymentById(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(toResponse(paymentService.getPaymentById(id))));
     }
 
     @GetMapping
-    public ResponseEntity<Page<Payment>> getAllPayments(Pageable pageable) {
-        Page<Payment> payments = paymentService.getAllPayments(pageable);
-        return ResponseEntity.ok(payments);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "List all payments with pagination")
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>> getAllPayments(
+            @PageableDefault(size = 20, sort = "paymentDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<Payment> page = paymentService.getAllPayments(pageable);
+        return ResponseEntity.ok(ApiResponse.success(toPagedResponse(page)));
     }
 
     @GetMapping("/customer/{customerId}")
-    public ResponseEntity<Page<Payment>> getPaymentsByCustomer(@PathVariable Long customerId, Pageable pageable) {
-        Page<Payment> payments = paymentService.getPaymentsByCustomer(customerId, pageable);
-        return ResponseEntity.ok(payments);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get payments by customer")
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>> getPaymentsByCustomer(
+            @PathVariable Long customerId,
+            @PageableDefault(size = 20, sort = "paymentDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<Payment> page = paymentService.getPaymentsByCustomer(customerId, pageable);
+        return ResponseEntity.ok(ApiResponse.success(toPagedResponse(page)));
     }
 
     @GetMapping("/date-range")
-    public ResponseEntity<Page<Payment>> getPaymentsByDateRange(
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get payments by date range")
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>> getPaymentsByDateRange(
             @RequestParam LocalDate startDate,
             @RequestParam LocalDate endDate,
-            Pageable pageable) {
-        Page<Payment> payments = paymentService.getPaymentsByDateRange(startDate, endDate, pageable);
-        return ResponseEntity.ok(payments);
+            @PageableDefault(size = 20, sort = "paymentDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<Payment> page = paymentService.getPaymentsByDateRange(startDate, endDate, pageable);
+        return ResponseEntity.ok(ApiResponse.success(toPagedResponse(page)));
     }
 
     @GetMapping("/customer/{customerId}/total")
-    public ResponseEntity<BigDecimal> getTotalPaymentsByCustomer(@PathVariable Long customerId) {
-        BigDecimal total = paymentService.getTotalPaymentsByCustomer(customerId);
-        return ResponseEntity.ok(total);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get total payments by customer")
+    public ResponseEntity<ApiResponse<BigDecimal>> getTotalPaymentsByCustomer(@PathVariable Long customerId) {
+        return ResponseEntity.ok(ApiResponse.success(paymentService.getTotalPaymentsByCustomer(customerId)));
     }
 
     @GetMapping("/purchase/{purchaseId}")
-    public ResponseEntity<Page<Payment>> getPaymentsByPurchase(@PathVariable Long purchaseId, Pageable pageable) {
-        Page<Payment> payments = paymentService.getPaymentsByPurchase(purchaseId, pageable);
-        return ResponseEntity.ok(payments);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get payments by purchase")
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>> getPaymentsByPurchase(
+            @PathVariable Long purchaseId,
+            @PageableDefault(size = 20, sort = "paymentDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<Payment> page = paymentService.getPaymentsByPurchase(purchaseId, pageable);
+        return ResponseEntity.ok(ApiResponse.success(toPagedResponse(page)));
     }
 
     @GetMapping("/purchase/{purchaseId}/total")
-    public ResponseEntity<BigDecimal> getTotalPaymentsByPurchase(@PathVariable Long purchaseId) {
-        BigDecimal total = paymentService.getTotalPaymentsByPurchase(purchaseId);
-        return ResponseEntity.ok(total);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get total payments by purchase")
+    public ResponseEntity<ApiResponse<BigDecimal>> getTotalPaymentsByPurchase(@PathVariable Long purchaseId) {
+        return ResponseEntity.ok(ApiResponse.success(paymentService.getTotalPaymentsByPurchase(purchaseId)));
     }
 
     @GetMapping("/purchase/{purchaseId}/outstanding")
-    public ResponseEntity<BigDecimal> getOutstandingAmountByPurchase(@PathVariable Long purchaseId) {
-        BigDecimal outstanding = paymentService.getOutstandingAmountByPurchase(purchaseId);
-        return ResponseEntity.ok(outstanding);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get outstanding amount for a purchase")
+    public ResponseEntity<ApiResponse<BigDecimal>> getOutstandingAmountByPurchase(@PathVariable Long purchaseId) {
+        return ResponseEntity.ok(ApiResponse.success(paymentService.getOutstandingAmountByPurchase(purchaseId)));
     }
 
     @GetMapping("/supplier/{supplierId}")
-    public ResponseEntity<Page<Payment>> getPaymentsBySupplier(@PathVariable Long supplierId, Pageable pageable) {
-        Page<Payment> payments = paymentService.getPaymentsBySupplier(supplierId, pageable);
-        return ResponseEntity.ok(payments);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get payments by supplier")
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>> getPaymentsBySupplier(
+            @PathVariable Long supplierId,
+            @PageableDefault(size = 20, sort = "paymentDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<Payment> page = paymentService.getPaymentsBySupplier(supplierId, pageable);
+        return ResponseEntity.ok(ApiResponse.success(toPagedResponse(page)));
     }
 
     @GetMapping("/supplier/{supplierId}/total")
-    public ResponseEntity<BigDecimal> getTotalPaymentsBySupplier(@PathVariable Long supplierId) {
-        BigDecimal total = paymentService.getTotalPaymentsBySupplier(supplierId);
-        return ResponseEntity.ok(total);
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get total payments by supplier")
+    public ResponseEntity<ApiResponse<BigDecimal>> getTotalPaymentsBySupplier(@PathVariable Long supplierId) {
+        return ResponseEntity.ok(ApiResponse.success(paymentService.getTotalPaymentsBySupplier(supplierId)));
     }
 
     @GetMapping("/direction")
-    public ResponseEntity<Page<Payment>> getPaymentsByDirection(
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_VIEW + "')")
+    @Operation(summary = "Get payments by direction (INCOMING/OUTGOING)")
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>> getPaymentsByDirection(
             @RequestParam Payment.PaymentDirection direction,
-            Pageable pageable) {
-        Page<Payment> payments = paymentService.getPaymentsByDirection(direction, pageable);
-        return ResponseEntity.ok(payments);
+            @PageableDefault(size = 20, sort = "paymentDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<Payment> page = paymentService.getPaymentsByDirection(direction, pageable);
+        return ResponseEntity.ok(ApiResponse.success(toPagedResponse(page)));
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<Payment> updatePaymentStatus(
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.PAYMENT_UPDATE + "')")
+    @Operation(summary = "Update payment status")
+    public ResponseEntity<ApiResponse<PaymentResponse>> updatePaymentStatus(
             @PathVariable Long id,
             @RequestParam Payment.PaymentStatus status) {
-        Payment updatedPayment = paymentService.updatePaymentStatus(id, status);
-        return ResponseEntity.ok(updatedPayment);
+        Payment updated = paymentService.updatePaymentStatus(id, status);
+        return ResponseEntity.ok(ApiResponse.success("Payment status updated", toResponse(updated)));
+    }
+
+    // ===== Mappers =====
+
+    private PaymentResponse toResponse(Payment payment) {
+        if (payment == null) return null;
+        return PaymentResponse.builder()
+                .id(payment.getId())
+                .paymentNumber(payment.getPaymentNumber())
+                .customerCode(payment.getCustomer() != null ? payment.getCustomer().getCustomerCode() : null)
+                .customerName(payment.getCustomer() != null ? payment.getCustomer().getName() : null)
+                .orderNumber(payment.getOrder() != null ? payment.getOrder().getOrderNumber() : null)
+                .direction(payment.getDirection() != null ? payment.getDirection().name() : null)
+                .paymentDate(payment.getPaymentDate())
+                .amount(payment.getAmount())
+                .paymentMode(payment.getPaymentMode() != null ? payment.getPaymentMode().name() : null)
+                .paymentForPurchase(payment.isPaymentForPurchase())
+                .referenceNumber(payment.getReferenceNumber())
+                .paymentType(payment.getPaymentType() != null ? payment.getPaymentType().name() : null)
+                .status(payment.getStatus() != null ? payment.getStatus().name() : null)
+                .remarks(payment.getRemarks())
+                .createdAt(payment.getCreatedAt())
+                .updatedAt(payment.getUpdatedAt())
+                .createdBy(payment.getCreatedBy())
+                .updatedBy(payment.getUpdatedBy())
+                .build();
+    }
+
+    private PagedResponse<PaymentResponse> toPagedResponse(Page<Payment> page) {
+        List<PaymentResponse> content = page.getContent().stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
+        return new PagedResponse<>(
+                content,
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isLast(),
+                page.isFirst()
+        );
     }
 }

@@ -180,7 +180,7 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public Page<Payment> getAllPayments(Pageable pageable) {
         Objects.requireNonNull(pageable, "Pageable must not be null");
-        return repository.findAll(pageable);
+        return repository.findAllWithDetails(pageable);
     }
 
     @Transactional(readOnly = true)

@@ -37,20 +37,19 @@ import { useSnackbar } from 'notistack';
 import { expenseApi } from '../services/api';
 
 const expenseSchema = yup.object({
-  expenseDate: yup.date().required('Expense date is required'),
-  category: yup.string().required('Category is required').oneOf([
-    'COAL', 'SOIL', 'TRACTOR', 'JCB', 'LABOUR', 'ELECTRICITY',
-    'DIESEL', 'PETROL', 'LAND_RENT', 'CHIMNEY_RENT', 'VEHICLE',
-    'FOOD', 'REPAIR', 'MAINTENANCE', 'OTHER'
-  ]),
-  amount: yup.number().required('Amount is required').min(0.01, 'Amount must be greater than 0'),
-  supplierId: yup.number().min(1, 'Supplier ID is required').required('Supplier is required'),
-  employeeId: yup.number().min(1, 'Employee ID is required').required('Employee is required'),
-  batchId: yup.number().min(1, 'Batch ID is required').required('Batch is required'),
-  description: yup.string().max(500),
-  paymentMode: yup.string().oneOf(['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE', 'OTHER']).notRequired(),
-  referenceNumber: yup.string().max(100),
-  remarks: yup.string(),
+  expenseDate: yup.mixed().required('Expense date is required'),
+  category: yup.string().required('Category is required'),
+  amount: yup.number()
+    .transform((value, originalValue) => (originalValue === '' || isNaN(originalValue) ? null : value))
+    .required('Amount is required')
+    .min(0.01, 'Amount must be greater than 0'),
+  supplierId: yup.mixed().nullable(),
+  employeeId: yup.mixed().nullable(),
+  batchId: yup.mixed().nullable(),
+  description: yup.string().nullable(),
+  paymentMode: yup.string().nullable(),
+  referenceNumber: yup.string().nullable(),
+  remarks: yup.string().nullable(),
 });
 
 export const ExpensesPage = () => {
@@ -115,7 +114,14 @@ export const ExpensesPage = () => {
   const onSubmit = async (data) => {
     try {
       setLoading(true);
-      await expenseApi.create(data);
+      const payload = {
+        ...data,
+        expenseDate: data.expenseDate ? data.expenseDate.split('T')[0] : data.expenseDate,
+        supplierId: data.supplierId ? Number(data.supplierId) : null,
+        employeeId: data.employeeId ? Number(data.employeeId) : null,
+        batchId: data.batchId ? Number(data.batchId) : null,
+      };
+      await expenseApi.create(payload);
       enqueueSnackbar('Expense created successfully', { variant: 'success' });
       setOpenDialog(false);
       reset();

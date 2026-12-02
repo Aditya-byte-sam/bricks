@@ -168,8 +168,11 @@ public class ExpenseService {
 
     private ExpenseResponse mapToResponse(Expense expense) {
         Long supplierId = expense.getSupplier() != null ? expense.getSupplier().getId() : null;
+        String supplierName = expense.getSupplier() != null ? expense.getSupplier().getName() : null;
         Long employeeId = expense.getEmployee() != null ? expense.getEmployee().getId() : null;
+        String employeeName = expense.getEmployee() != null ? expense.getEmployee().getFullName() : null;
         Long batchId = expense.getBatch() != null ? expense.getBatch().getId() : null;
+        String batchNumber = expense.getBatch() != null ? expense.getBatch().getBatchNumber() : null;
 
         return ExpenseResponse.builder()
                 .id(expense.getId())
@@ -178,8 +181,11 @@ public class ExpenseService {
                 .category(expense.getCategory())
                 .amount(expense.getAmount())
                 .supplierId(supplierId)
+                .supplierName(supplierName)
                 .employeeId(employeeId)
+                .employeeName(employeeName)
                 .batchId(batchId)
+                .batchNumber(batchNumber)
                 .description(expense.getDescription())
                 .paymentMode(expense.getPaymentMode())
                 .referenceNumber(expense.getReferenceNumber())

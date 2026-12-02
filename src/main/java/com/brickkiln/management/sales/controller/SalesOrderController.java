@@ -2,6 +2,7 @@ package com.brickkiln.management.sales.controller;
 
 import com.brickkiln.management.common.ApiResponse;
 import com.brickkiln.management.common.PagedResponse;
+import com.brickkiln.management.common.constants.EntitlementConstants;
 import com.brickkiln.management.sales.dto.DispatchResponse;
 import com.brickkiln.management.sales.entity.SalesOrder;
 import com.brickkiln.management.sales.service.DispatchService;
@@ -30,7 +31,7 @@ public class SalesOrderController {
     }
 
     @Operation(summary = "List all orders")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SALES_MANAGER')")
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.ORDER_VIEW + "')")
     @GetMapping
     public ResponseEntity<ApiResponse<PagedResponse<SalesOrder>>> getAll(
             @RequestParam(defaultValue = "0") int page,
@@ -40,7 +41,7 @@ public class SalesOrderController {
     }
 
     @Operation(summary = "Get order by ID")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SALES_MANAGER')")
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.ORDER_VIEW + "')")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<SalesOrder>> getById(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(orderService.getOrderById(id)));
