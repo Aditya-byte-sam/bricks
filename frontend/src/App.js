@@ -25,6 +25,7 @@ import ExpensesPage from './pages/ExpensesPage';
 import RentPage from './pages/RentPage';
 import SuppliersPage from './pages/SuppliersPage';
 import BackupPage from './pages/BackupPage';
+import CapitalPage from './pages/CapitalPage';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -137,6 +138,16 @@ const AppRoutes = () => {
           <ProtectedRoute>
             <Layout>
               <PaymentsPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/capital"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <CapitalPage />
             </Layout>
           </ProtectedRoute>
         }

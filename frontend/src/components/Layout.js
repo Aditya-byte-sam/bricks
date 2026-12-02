@@ -34,6 +34,7 @@ import {
   Backup as BackupIcon,
   Payment as PaymentIcon,
   PriceCheck as PriceCheckIcon,
+  AttachMoney as MoneyIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -54,6 +55,7 @@ const menuItems = [
   { label: 'Production', icon: <ProductionIcon />, path: '/production', entitlement: 'PRODUCTION_VIEW' },
   { label: 'Orders', icon: <OrderIcon />, path: '/orders', entitlement: 'ORDER_VIEW' },
   { label: 'Payments', icon: <PaymentIcon />, path: '/payments', entitlement: 'PAYMENT_VIEW' },
+  { label: 'Capital Investment', icon: <MoneyIcon />, path: '/capital', entitlement: 'PAYMENT_VIEW' },
   { label: 'Dispatch', icon: <DispatchIcon />, path: '/dispatch', entitlement: 'DISPATCH_VIEW' },
   { label: 'Reports', icon: <SettingsIcon />, path: '/reports', entitlement: 'REPORT_VIEW' },
   { label: 'Backup & Restore', icon: <BackupIcon />, path: '/backup', entitlement: 'DB_BACKUP' },
