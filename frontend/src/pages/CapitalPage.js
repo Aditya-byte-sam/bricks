@@ -84,14 +84,6 @@ export const CapitalPage = () => {
   const [summary, setSummary] = useState({ totalAmount: 0, investedAmount: 0, remainingAmount: 0 });
   const [paginationModel, setPaginationModel] = useState({ pageSize: 10, page: 0 });
   const [openPaymentDialog, setOpenPaymentDialog] = useState(false);
-  const paymentForm = useForm({
-    resolver: yupResolver(summarySchema),
-    defaultValues: {
-      amount: 0,
-      paymentMode: 'BANK_TRANSFER',
-      referenceNumber: '',
-    },
-  });
 
   const summarySchema = yup.object({
     amount: yup.number().min(0.01, 'Amount must be greater than 0').required('Amount is required'),
@@ -110,6 +102,15 @@ export const CapitalPage = () => {
     paymentMode: yup.string(),
     referenceNumber: yup.string().max(100),
     remarks: yup.string().max(500),
+  });
+
+  const paymentForm = useForm({
+    resolver: yupResolver(summarySchema),
+    defaultValues: {
+      amount: 0,
+      paymentMode: 'BANK_TRANSFER',
+      referenceNumber: '',
+    },
   });
 
   const {
