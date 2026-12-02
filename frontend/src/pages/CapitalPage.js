@@ -211,7 +211,7 @@ export const CapitalPage = () => {
         contactMobile: '',
         investmentType: 'SHARE',
         totalAmount: 0,
-        investedAmount: 0,
+        investedAmount: 0, // Will be set to totalAmount once user enters amount
         investmentDate: new Date().toISOString().split('T')[0],
         paymentMode: 'CASH',
         referenceNumber: '',
