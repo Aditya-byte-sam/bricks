@@ -22,7 +22,22 @@ export const capitalApi = {
   recordPayment: (id, amount, paymentMode, referenceNumber) =>
     api.post(`/capital/${id}/payment`, null, {
       params: { amount, paymentMode, referenceNumber }
-    })
+    }),
+
+  // New endpoints for additional features
+  recordBulkPayment: (id, amount, paymentMode, referenceNumber, remarks) =>
+    api.post(`/capital/${id}/bulk-payment`, null, {
+      params: { amount, paymentMode, referenceNumber, remarks }
+    }),
+
+  getPaymentHistory: (investmentId) =>
+    api.get(`/capital/${investmentId}/payments`),
+
+  generatePdfReport: (year) =>
+    api.get(`/capital/report/pdf?year=${year}`, { responseType: 'blob' }),
+
+  sendNotifications: (year) =>
+    api.post(`/capital/${year}/notifications`)
 };
 
 export default capitalApi;

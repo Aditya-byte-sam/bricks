@@ -5,6 +5,18 @@ spring:
   application:
     name: brick-kiln-management
 
+  mail:
+    host: localhost
+    port: 25
+    username:
+    password:
+    properties:
+      mail:
+        smtp:
+          starttls:
+            enable: true
+            required: false
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/brick_kiln_db}
     username: ${DB_USERNAME:postgres}

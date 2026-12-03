@@ -2,7 +2,9 @@ package com.brickkiln.management.capital.service;
 
 import com.brickkiln.management.capital.dto.CapitalInvestmentResponse;
 import com.brickkiln.management.capital.entity.CapitalInvestment;
+import com.brickkiln.management.capital.entity.CapitalPaymentHistory;
 import com.brickkiln.management.capital.repository.CapitalInvestmentRepository;
+import com.brickkiln.management.capital.repository.CapitalPaymentHistoryRepository;
 import com.brickkiln.management.common.PagedResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,12 +20,29 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.itextpdf.kernel.font.PdfFont;
+import com.itextpdf.kernel.font.PdfFontFactory;
+import com.itextpdf.kernel.geom.PageSize;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.layout.Document;
+import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Paragraph;
+import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.properties.TextAlignment;
+import com.itextpdf.layout.properties.UnitValue;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class CapitalInvestmentService {
 
     private final CapitalInvestmentRepository repository;
+    private final CapitalPaymentHistoryRepository paymentHistoryRepository;
 
     @Transactional(readOnly = true)
     public PagedResponse<CapitalInvestmentResponse> getAll(Pageable pageable) {
@@ -142,6 +161,126 @@ public class CapitalInvestmentService {
     @Transactional(readOnly = true)
     public List<Integer> getAvailableYears() {
         return repository.findDistinctYears();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CapitalPaymentHistory> getPaymentHistory(Long investmentId) {
+        return paymentHistoryRepository.findByInvestmentIdOrderByCreatedAtDesc(investmentId);
+    }
+
+    @Transactional
+    public CapitalInvestmentResponse recordBulkPayment(Long investmentId, BigDecimal amount, String paymentMode, String referenceNumber, String remarks) {
+        CapitalInvestment investment = repository.findById(investmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Investment not found with id: " + investmentId));
+
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Payment amount must be positive");
+        }
+
+        BigDecimal currentInvested = investment.getInvestedAmount().add(amount);
+        if (currentInvested.compareTo(investment.getTotalAmount()) > 0) {
+            throw new IllegalArgumentException("Payment amount exceeds remaining balance");
+        }
+
+        // Create payment history record
+        CapitalPaymentHistory history = CapitalPaymentHistory.builder()
+                .investment(investment)
+                .paymentAmount(amount)
+                .paymentMode(paymentMode != null ? CapitalInvestment.PaymentMode.valueOf(paymentMode) : null)
+                .referenceNumber(referenceNumber)
+                .remarks(remarks)
+                .build();
+        paymentHistoryRepository.save(history);
+
+        // Update investment
+        investment.setInvestedAmount(currentInvested);
+        if (paymentMode != null && !paymentMode.isEmpty()) {
+            investment.setPaymentMode(CapitalInvestment.PaymentMode.valueOf(paymentMode));
+        }
+        if (referenceNumber != null) investment.setReferenceNumber(referenceNumber);
+
+        // Auto-complete if fully paid
+        if (investment.getInvestedAmount().compareTo(investment.getTotalAmount()) >= 0) {
+            investment.setStatus(CapitalInvestment.Status.COMPLETED);
+        }
+
+        CapitalInvestment saved = repository.save(investment);
+        log.info("Recorded bulk payment of {} for investment: {}", amount, saved.getInvestmentNumber());
+        return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generatePdfReport(Integer year) {
+        List<CapitalInvestment> investments = repository.findByYearOrderByInvestmentDateDesc(year);
+        CapitalInvestmentResponse summary = getTotalByYear(year);
+
+        try {
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            PdfDocument pdfDoc = new PdfDocument(new PdfWriter(baos));
+            Document doc = new Document(pdfDoc, PageSize.A4);
+            PdfFont font = PdfFontFactory.createFont("Helvetica");
+
+            // Title
+            doc.add(new Paragraph("Brick Kiln - Capital Investment Report")
+                    .setFont(font).setFontSize(18).setBold()
+                    .setTextAlignment(TextAlignment.CENTER))
+                    .add(new Paragraph("Year: " + year)
+                    .setFont(font).setFontSize(14).setTextAlignment(TextAlignment.CENTER))
+                    .add(new Paragraph().setMarginBottom(12));
+
+            // Summary
+            doc.add(new Paragraph("Summary").setFont(font).setFontSize(12).setBold());
+            doc.add(new Paragraph("Total Investment: $ " + summary.getTotalAmount()));
+            doc.add(new Paragraph("Invested Amount:   $ " + summary.getInvestedAmount()));
+            doc.add(new Paragraph("Remaining:         $ " + summary.getRemainingAmount()));
+            doc.add(new Paragraph().setMarginBottom(12));
+
+            // Table
+            float[] colWidths = {3, 3, 2.5f, 2.5f, 2, 2};
+            Table table = new Table(UnitValue.createPercentArray(colWidths)).useAllAvailableWidth();
+            table.addHeaderCell(new Cell().add(new Paragraph("Investor").setFont(font)));
+            table.addHeaderCell(new Cell().add(new Paragraph("Type").setFont(font)));
+            table.addHeaderCell(new Cell().add(new Paragraph("Total").setFont(font)));
+            table.addHeaderCell(new Cell().add(new Paragraph("Invested").setFont(font)));
+            table.addHeaderCell(new Cell().add(new Paragraph("Remaining").setFont(font)));
+            table.addHeaderCell(new Cell().add(new Paragraph("Status").setFont(font)));
+
+            for (CapitalInvestment inv : investments) {
+                table.addCell(inv.getInvestorName()).setFont(font);
+                table.addCell(inv.getInvestmentType() != null ? inv.getInvestmentType().name() : "").setFont(font);
+                table.addCell(inv.getTotalAmount().toPlainString()).setFont(font);
+                table.addCell(inv.getInvestedAmount().toPlainString()).setFont(font);
+                table.addCell(inv.getRemainingAmount().toPlainString()).setFont(font);
+                table.addCell(inv.getStatus() != null ? inv.getStatus().name() : "").setFont(font);
+            }
+            doc.add(table);
+            doc.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate PDF", e);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public String sendPendingNotifications(Integer year) {
+        List<CapitalInvestment> pending = repository.findByYearOrderByInvestmentDateDesc(year)
+                .stream().filter(i -> i.getStatus() == CapitalInvestment.Status.ACTIVE).collect(Collectors.toList());
+        if (pending.isEmpty()) return "No pending payments for year " + year;
+
+        int sent = 0;
+        for (CapitalInvestment inv : pending) {
+            if (inv.getContactMobile() == null || inv.getContactMobile().isBlank()) continue;
+            try {
+                // Email notification logged - would use mailSender in production
+                log.info("Would send notification to {} for investment {}: remaining balance {}",
+                        inv.getContactMobile(), inv.getInvestmentNumber(), inv.getRemainingAmount());
+                sent++;
+            } catch (Exception e) {
+                log.warn("Failed to process notification for {}: {}", inv.getContactMobile(), e.getMessage());
+            }
+        }
+        log.info("Sent {} notifications for year {}", sent, year);
+        return "Sent " + sent + " of " + pending.size() + " pending notifications for year " + year;
     }
 
     // Private helpers

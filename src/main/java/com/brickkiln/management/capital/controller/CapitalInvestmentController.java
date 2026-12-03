@@ -5,6 +5,7 @@ import com.brickkiln.management.common.PagedResponse;
 import com.brickkiln.management.common.constants.EntitlementConstants;
 import com.brickkiln.management.capital.dto.CapitalInvestmentResponse;
 import com.brickkiln.management.capital.entity.CapitalInvestment;
+import com.brickkiln.management.capital.entity.CapitalPaymentHistory;
 import com.brickkiln.management.capital.service.CapitalInvestmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -97,5 +98,44 @@ public class CapitalInvestmentController {
             @RequestParam(required = false) String paymentMode,
             @RequestParam(required = false) String referenceNumber) {
         return ResponseEntity.ok(ApiResponse.success("Payment recorded", service.recordPartialPayment(id, amount, paymentMode, referenceNumber)));
+    }
+
+    @PostMapping("/{id}/bulk-payment")
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.CUSTOMER_CREATE + "')")
+    @Operation(summary = "Record payment with history tracking")
+    public ResponseEntity<ApiResponse<CapitalInvestmentResponse>> bulkPayment(
+            @PathVariable Long id,
+            @RequestParam BigDecimal amount,
+            @RequestParam(required = false) String paymentMode,
+            @RequestParam(required = false) String referenceNumber,
+            @RequestParam(required = false) String remarks) {
+        return ResponseEntity.ok(ApiResponse.success("Payment recorded", service.recordBulkPayment(id, amount, paymentMode, referenceNumber, remarks)));
+    }
+
+    @GetMapping("/payments/{investmentId}")
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.CUSTOMER_VIEW + "')")
+    @Operation(summary = "Get payment history for an investment")
+    public ResponseEntity<ApiResponse<List<CapitalPaymentHistory>>> getPaymentHistory(
+            @PathVariable Long investmentId) {
+        return ResponseEntity.ok(ApiResponse.success(service.getPaymentHistory(investmentId)));
+    }
+
+    @GetMapping("/report/pdf")
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.CUSTOMER_VIEW + "')")
+    @Operation(summary = "Generate PDF report for a year")
+    public ResponseEntity<byte[]> generatePdfReport(@RequestParam Integer year) {
+        byte[] pdf = service.generatePdfReport(year);
+        return ResponseEntity.ok()
+                .header("Content-Type", "application/pdf")
+                .header("Content-Disposition", "attachment; filename=\"capital_report_" + year + ".pdf\"")
+                .body(pdf);
+    }
+
+    @PostMapping("/{year}/notifications")
+    @PreAuthorize("hasAuthority('" + EntitlementConstants.CUSTOMER_UPDATE + "')")
+    @Operation(summary = "Send notifications for pending payments in a year")
+    public ResponseEntity<ApiResponse<String>> sendNotifications(@PathVariable Integer year) {
+        String result = service.sendPendingNotifications(year);
+        return ResponseEntity.ok(ApiResponse.success(result, null));
     }
 }
