@@ -21,6 +21,7 @@ import java.util.Set;
 @Builder
 public class UserAccount extends BaseEntity {
     private String username;
+    @Column(name = "password_hash")
     private String password;
     private String email;
     @Builder.Default
