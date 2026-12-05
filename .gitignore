@@ -44,8 +44,10 @@ out/
 # VS Code
 .vscode/
 *.code-workspace
-frontend/node_modules/
 package-lock.json
+
+# Frontend moved to separate repo: github.com/Aditya-byte-sam/bricksUI
+frontend/
 
 # OS
 .DS_Store
